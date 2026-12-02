@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <header className="mb-10">
         <p className="mb-3 text-xs font-bold uppercase tracking-widest text-orange-500">Information</p>
         <h1 className="text-3xl font-bold sm:text-4xl">Privacy policy</h1>
-        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Last updated 14 November 2026</p>
+        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Last updated 2 December 2026</p>
       </header>
 
       <div className="space-y-8 text-sm leading-7 text-gray-700 dark:text-gray-300 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-gray-900 dark:[&_h2]:text-gray-100 [&_a]:underline [&_a]:underline-offset-4 [&_a]:decoration-orange-500/60">
@@ -59,6 +59,11 @@ export default function PrivacyPage() {
             interactions and performance information to help us improve the site. It is
             served from web.maxmoon.sh and runs by default. Umami processes IP addresses
             and browser information to group visits using a rotating identifier.
+          </p>
+          <p className="mt-3">
+            When error monitoring is enabled, we use PostHog to diagnose website failures.
+            Error reports can include exception details, the affected page and browser
+            information. PostHog error monitoring uses no cookies or session recordings.
           </p>
         </section>
 
