@@ -5,6 +5,8 @@ import Squircle from "@/components/Squircle";
 import { formatValue } from "@/lib/formatValue";
 import { notFound } from "next/navigation";
 import LeaderboardVisibilityToggle from "@/components/LeaderboardVisibilityToggle";
+import LeaderboardNumber from "@/components/LeaderboardNumber";
+import LeaderboardRows from "@/components/LeaderboardRows";
 import {
   LeaderboardPlayerLink,
   LeaderboardPlayerAvatar,
@@ -93,7 +95,7 @@ export default async function AwardLeaderboardPage({ params, searchParams }: Pro
             </p>
           )}
           <p className="mt-1 text-sm text-gray-400 dark:text-gray-500">
-            {entries.length} players ranked
+            <LeaderboardNumber value={entries.length} /> players ranked
           </p>
         </div>
 
@@ -106,16 +108,17 @@ export default async function AwardLeaderboardPage({ params, searchParams }: Pro
           className="bg-paper-2 overflow-hidden animate-in"
           style={{ animationDelay: "0.25s" }}
         >
-          {entries.length > 0 ? (
-            <>
-              <div className="flex items-center gap-3 px-4 sm:gap-5 sm:px-6 py-3 text-[10px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b border-gray-200 dark:border-[#3d3028]">
+          {entries.length > 0 && (
+              <div className="relative z-10 flex items-center gap-3 px-4 sm:gap-5 sm:px-6 py-3 text-[10px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b border-gray-200 dark:border-[#3d3028]">
                 <span className="w-9 sm:w-14 shrink-0">Rank</span>
                 <span className="flex-1">Player</span>
                 <span className="shrink-0">Value</span>
               </div>
-              {entries.map((entry, i) => (
+          )}
+          <LeaderboardRows key={key} rows={entries.map((entry, i) => ({
+            id: entry.uuid ?? `hidden-${i}`,
+            content: (
                 <LeaderboardPlayerLink
-                  key={entry.uuid ?? `hidden-${i}`}
                   player={entry}
                   className={`flex items-center gap-3 px-4 sm:gap-5 sm:px-6 py-3 transition-colors hover:bg-orange-50/60 dark:hover:bg-[#2a221b] ${
                     i % 2 === 0
@@ -155,9 +158,10 @@ export default async function AwardLeaderboardPage({ params, searchParams }: Pro
                     {formatValue(entry.score, key, awardUnits)}
                   </span>
                 </LeaderboardPlayerLink>
-              ))}
-            </>
-          ) : (
+            ),
+          }))} />
+
+          {entries.length === 0 && (
             <div className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
               <p className="text-lg font-bold">No rankings available</p>
               <p className="text-sm mt-1">This award has no data yet</p>

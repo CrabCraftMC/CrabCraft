@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import Squircle from "@/components/Squircle";
 import LeaderboardVisibilityToggle from "@/components/LeaderboardVisibilityToggle";
+import LeaderboardNumber from "@/components/LeaderboardNumber";
+import LeaderboardRows from "@/components/LeaderboardRows";
 import {
   LeaderboardPlayerLink,
   LeaderboardPlayerAvatar,
@@ -95,7 +97,7 @@ export default async function LeaderboardPage({ searchParams }: {
     <>
         <div className="text-center mb-10">
           <p className="text-gray-600 dark:text-gray-400 animate-in">
-            {players.length} players ranked by award points
+            <LeaderboardNumber value={players.length} /> players ranked by award points
           </p>
           <div
             className="mt-3 flex gap-4 justify-center flex-wrap animate-in"
@@ -118,7 +120,7 @@ export default async function LeaderboardPage({ searchParams }: {
               return (
                 <Squircle
                   cornerRadius={32}
-                  key={player.minecraft_uuid ?? `hidden-${idx}`}
+                  key={`podium-${idx}`}
                   className={`${style.mt} ${style.order} ${player.hidden ? "" : "card-hover"} animate-in overflow-hidden bg-gradient-to-br ${style.gradient}`}
                   style={{ animationDelay: `${0.1 + idx * 0.05}s` }}
                 >
@@ -156,7 +158,7 @@ export default async function LeaderboardPage({ searchParams }: {
                         <p
                           className={`font-mc text-white/90 ${style.ptsSize} mt-1`}
                         >
-                          {player.crown_score} pts
+                          <LeaderboardNumber value={player.crown_score} /> pts
                         </p>
                         <div className="flex gap-3 mt-2 text-xs text-white/70">
                           <span>{player.gold} gold</span>
@@ -226,9 +228,10 @@ export default async function LeaderboardPage({ searchParams }: {
             <div className="col-span-1 text-center">Bronze</div>
           </div>
 
-          {players.map((player, i) => (
+          <LeaderboardRows rows={players.map((player, i) => ({
+            id: player.uuid ?? `hidden-${i}`,
+            content: (
             <LeaderboardPlayerLink
-              key={player.minecraft_uuid ?? `hidden-${i}`}
               player={player}
               className={`grid grid-cols-10 gap-2 px-6 py-3 items-center hover:bg-orange-50/60 dark:hover:bg-[#2a221b] transition-colors relative z-10 cursor-pointer ${
                 i % 2 === 0
@@ -284,7 +287,8 @@ export default async function LeaderboardPage({ searchParams }: {
                 {player.bronze}
               </div>
             </LeaderboardPlayerLink>
-          ))}
+            ),
+          }))} />
 
           {players.length === 0 && (
             <div className="px-6 py-12 text-center text-gray-500 dark:text-gray-400 relative z-10">

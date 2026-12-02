@@ -10,7 +10,7 @@ import { signIn, signOut } from "next-auth/react";
 import PixelIcon from "./PixelIcon";
 import { Button } from "./ui/button";
 import Squircle from "./Squircle";
-import { Menu, X, Home, BookOpen, Map, BarChart3, Trophy, Palette, Boxes, Gift, Wrench, Rainbow, Circle, ArrowLeftRight, Sparkles, Instagram, Sun, Moon, LogIn, LogOut, ChevronDown, ChevronUp, ClipboardList, Search, User, Settings, ImageIcon, Gamepad2 } from "lucide-react";
+import { Menu, X, Home, BookOpen, Map, BarChart3, Trophy, Palette, Boxes, Gift, Wrench, Rainbow, Circle, ArrowLeftRight, Sparkles, Instagram, Sun, Moon, LogIn, LogOut, ChevronDown, ChevronUp, ClipboardList, Search, User, Settings, ImageIcon, Gamepad2, Copy, Check } from "lucide-react";
 import { FaDiscord, FaTiktok, FaYoutube } from "react-icons/fa";
 import config from "../data/site-config.json";
 
@@ -122,10 +122,10 @@ export default function Navbar({ user }: { user?: UserData | null }) {
                 className="absolute inset-0 z-0 bg-paper-2/80 backdrop-blur-2xl backdrop-saturate-150 shadow-lg shadow-black/5 dark:shadow-black/30"
             />
             <div className="relative z-10 px-6 lg:px-8">
-                <div className="flex items-center h-14 md:h-20">
+                <div className="flex items-center h-14 xl:h-20">
                     <div className="flex-1 flex justify-start">
-                        <div className="flex items-center gap-3">
-                            <Link href="/" className="flex items-center">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <Link href="/" aria-label="CrabCraft home" className="flex items-center">
                                 <Image
                                     src="/logo.png"
                                     alt="CrabCraft logo"
@@ -133,7 +133,7 @@ export default function Navbar({ user }: { user?: UserData | null }) {
                                     height={44}
                                     loading="eager"
                                     unoptimized
-                                    className="object-contain w-9 h-9 md:w-[44px] md:h-[44px]"
+                                    className="object-contain w-9 h-9 max-[359px]:size-7 xl:size-11"
                                 />
                             </Link>
                             <button
@@ -143,15 +143,21 @@ export default function Navbar({ user }: { user?: UserData | null }) {
                                 data-umami-event-location="navbar"
                                 title="Click to copy server IP"
                                 aria-label="Copy server IP"
-                                className="relative font-bold text-base text-orange-500 tracking-wide text-left cursor-pointer"
+                                className="inline-grid items-center whitespace-nowrap font-bold text-sm text-orange-500 tracking-wide text-left cursor-pointer max-[359px]:text-xs sm:text-base"
                             >
-                                <span className={`transition-opacity duration-300 ${ipCopied ? "opacity-0" : "opacity-100"}`}>CrabCraft.net</span>
-                                <span aria-hidden={!ipCopied} className={`absolute inset-0 transition-opacity duration-300 ${ipCopied ? "opacity-100" : "opacity-0"}`}>IP copied</span>
+                                <span aria-hidden={ipCopied} className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 justify-self-start transition-opacity duration-200 motion-reduce:transition-none ${ipCopied ? "opacity-0" : "opacity-100"}`}>
+                                    CrabCraft.net
+                                    <Copy aria-hidden="true" className="size-3.5 shrink-0" />
+                                </span>
+                                <span aria-hidden={!ipCopied} className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 justify-self-start transition-opacity duration-200 motion-reduce:transition-none ${ipCopied ? "opacity-100" : "opacity-0"}`}>
+                                    IP copied
+                                    <Check aria-hidden="true" className="size-3.5 shrink-0" />
+                                </span>
                             </button>
                         </div>
                     </div>
 
-                    <div className="hidden md:flex flex-1 justify-center items-center space-x-4 lg:space-x-6">
+                    <div className="hidden xl:flex flex-1 justify-center items-center space-x-6">
                         {config.navbar.links.map((link) => {
                             const Icon = iconMap[link.icon];
                             const isExternal = link.url.startsWith("http");
@@ -282,7 +288,7 @@ export default function Navbar({ user }: { user?: UserData | null }) {
                         </div>
                     </div>
 
-                    <div className="hidden md:flex flex-1 justify-end items-center gap-5 text-gray-800 dark:text-gray-200">
+                    <div className="hidden xl:flex flex-1 justify-end items-center gap-5 text-gray-800 dark:text-gray-200">
                         <button
                             onClick={() => window.dispatchEvent(new Event("open-command-menu"))}
                             data-umami-event="site-search-opened"
@@ -343,7 +349,7 @@ export default function Navbar({ user }: { user?: UserData | null }) {
                         )}
                     </div>
 
-                    <div className="md:hidden flex-1 flex justify-end items-center gap-1">
+                    <div className="xl:hidden flex-1 flex justify-end items-center gap-1">
                         <button onClick={toggleDarkMode} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:bg-white/10 transition-colors cursor-pointer">
                             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                         </button>
@@ -360,7 +366,7 @@ export default function Navbar({ user }: { user?: UserData | null }) {
             </div>
         </nav>
         {isUserMenuOpen && user && (
-            <div className="hidden md:block fixed w-44 bg-paper-2 rounded-xl shadow-lg overflow-hidden z-50 animate-[scaleIn_0.15s_ease-out] user-menu-wrapper" style={{ top: dropdownPos.top, right: dropdownPos.right }}>
+            <div className="hidden xl:block fixed w-44 bg-paper-2 rounded-xl shadow-lg overflow-hidden z-50 animate-[scaleIn_0.15s_ease-out] user-menu-wrapper" style={{ top: dropdownPos.top, right: dropdownPos.right }}>
                 {user.minecraftUuid && (
                     <Link
                         href={`/stats/${user.minecraftUuid}`}
@@ -404,7 +410,7 @@ export default function Navbar({ user }: { user?: UserData | null }) {
         )}
         {isMenuOpen && (
                 <div
-                    className="md:hidden mt-2 bg-paper-2/90 backdrop-blur-2xl backdrop-saturate-150 rounded-2xl shadow-lg overflow-y-auto overscroll-contain max-h-[calc(100dvh-6rem)] absolute left-4 right-4 animate-[scaleIn_0.15s_ease-out]"
+                    className="xl:hidden mt-2 bg-paper-2/90 backdrop-blur-2xl backdrop-saturate-150 rounded-2xl shadow-lg overflow-y-auto overscroll-contain max-h-[calc(100dvh-6rem)] absolute left-4 right-4 animate-[scaleIn_0.15s_ease-out]"
                 >
                     <div className="p-4 space-y-1">
                         {/* Search */}

@@ -5,6 +5,8 @@ import Squircle from "@/components/Squircle";
 import AdvancementsCategoryTabs from "@/components/AdvancementsCategoryTabs";
 import CompletionFireworks from "@/components/CompletionFireworks";
 import LeaderboardVisibilityToggle from "@/components/LeaderboardVisibilityToggle";
+import LeaderboardNumber from "@/components/LeaderboardNumber";
+import LeaderboardRows from "@/components/LeaderboardRows";
 import {
   LeaderboardPlayerLink,
   LeaderboardPlayerAvatar,
@@ -174,7 +176,7 @@ export default async function AdvancementsLeaderboardPage({
     <>
         <div className="text-center mb-10">
           <p className="text-gray-600 dark:text-gray-400 animate-in">
-            {total} {total === 1 ? "player" : "players"} ranked by completed
+            <LeaderboardNumber value={total} /> {total === 1 ? "player" : "players"} ranked by completed
             advancements
           </p>
         </div>
@@ -192,7 +194,7 @@ export default async function AdvancementsLeaderboardPage({
               const isFull = player.completed === totalAdvancements;
               return (
                 <div
-                  key={player.uuid ?? `hidden-${idx}`}
+                  key={`podium-${idx}`}
                   className={`${style.mt} ${style.order} relative animate-in`}
                   style={{ animationDelay: `${0.1 + idx * 0.05}s` }}
                 >
@@ -235,7 +237,7 @@ export default async function AdvancementsLeaderboardPage({
                         <p
                           className={`font-mc text-white/90 ${style.pctSize} mt-1`}
                         >
-                          {player.completed}
+                          <LeaderboardNumber value={player.completed} />
                           <span className="text-white/60 text-base">
                             /{totalAdvancements}
                           </span>
@@ -278,7 +280,7 @@ export default async function AdvancementsLeaderboardPage({
             <div className="col-span-2 text-right">Completed</div>
           </div>
 
-          {rest.map((player, i) => {
+          <LeaderboardRows key={`${category ?? "all"}:${page}`} rows={rest.map((player, i) => {
             const playerPct = pct(player);
             const displayName = leaderboardPlayerName(player);
             const isFull = player.completed === totalAdvancements;
@@ -299,9 +301,8 @@ export default async function AdvancementsLeaderboardPage({
                   : player.rank === 3
                     ? "rd"
                     : "th";
-            return (
+            return { id: player.uuid ?? `hidden-${i}`, content: (
               <LeaderboardPlayerLink
-                key={player.uuid ?? `hidden-${i}`}
                 player={player}
                 className={`grid grid-cols-12 gap-2 px-6 py-3 items-center hover:bg-orange-50/60 dark:hover:bg-[#2a221b] transition-colors relative z-10 cursor-pointer ${
                   i % 2 === 0
@@ -360,8 +361,8 @@ export default async function AdvancementsLeaderboardPage({
                   </span>
                 </div>
               </LeaderboardPlayerLink>
-            );
-          })}
+            ) };
+          })} />
 
           {entries.length === 0 && (
             <div className="px-6 py-12 text-center text-gray-500 dark:text-gray-400 relative z-10">

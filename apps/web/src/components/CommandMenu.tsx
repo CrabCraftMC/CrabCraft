@@ -278,7 +278,7 @@ export default function CommandMenu() {
         </div>
 
         {/* Results */}
-        <div ref={listRef} className="max-h-[320px] overflow-y-auto py-2">
+        <div ref={listRef} className="themed-scrollbar max-h-[320px] overflow-y-auto py-2">
           {flatResults.length === 0 && !searching ? (
             <div className="px-4 py-6 text-sm text-gray-400 text-center">
               No results found
