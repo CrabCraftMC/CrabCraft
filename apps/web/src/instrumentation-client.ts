@@ -1,8 +1,8 @@
+import { initPostHog } from "./lib/posthog-client";
 import { postHogConfig } from "./lib/posthog-config";
 
+// Install the exception handlers before React starts hydrating.
 if (postHogConfig) {
   const { token, host } = postHogConfig;
-  void import("./lib/posthog-client").then(({ initPostHog }) => {
-    initPostHog(token, host);
-  });
+  initPostHog(token, host);
 }
