@@ -12,6 +12,7 @@ import { getHomepageStats } from "@/lib/queries";
 import { getRandomGalleryImage } from "@crabcraft/db/queries/web";
 import { galleryMediaUrl } from "@/data/gallery-media";
 import { playerDisplayName } from "@/lib/playerName";
+import styles from "./home.module.css";
 
 export const metadata: Metadata = {
   description:
@@ -112,19 +113,19 @@ export default async function HomePage() {
             <Squircle
               cornerRadius={32}
               key={index}
-              className={`${item.colSpan} card-hover animate-in p-6 sm:p-8 pb-8 sm:pb-10 flex flex-col justify-between overflow-hidden relative bg-gradient-to-br ${item.bgGradient} min-h-[220px]`}
-              style={{ animationDelay: `${index * 0.1}s` }}
+              className={`${item.colSpan} ${styles.heroCard} p-6 sm:p-8 pb-8 sm:pb-10 flex flex-col justify-between overflow-hidden relative bg-gradient-to-br ${item.bgGradient} min-h-[220px]`}
+              style={{ animationDelay: `${index * 55}ms` }}
             >
               <span
                 className={`hidden sm:block absolute top-1/2 left-1/2 -translate-x-1/2 ${item.bgTextPos} ${item.bgTextSize} font-bold text-transparent bg-clip-text bg-gradient-to-b from-[#eeeeee12] to-[#d9d9d9] z-0 select-none pointer-events-none`}
               >
                 {item.title}
               </span>
-              <div className="text-white space-y-4 relative z-10">
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold">
+              <div className={`${styles.heroCopy} text-white space-y-3 relative z-10`}>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight tracking-tight text-balance">
                   {item.subtitle}
                 </h2>
-                <p className="text-base sm:text-lg leading-relaxed">
+                <p className="text-base leading-relaxed text-pretty">
                   {item.description}
                 </p>
               </div>
@@ -136,7 +137,7 @@ export default async function HomePage() {
                   alt={item.subtitle}
                   width={400}
                   height={400}
-                  className={`${item.imageScale} w-auto h-auto origin-bottom`}
+                  className={`${item.imageScale} ${styles.heroArt} w-auto h-auto origin-bottom`}
                 />
               </div>
               <a
@@ -146,7 +147,7 @@ export default async function HomePage() {
                 data-umami-event="community-link-opened"
                 data-umami-event-destination={item.subtitle}
                 data-umami-event-location="home-hero"
-                className={`relative z-10 block cursor-pointer ${item.buttonBg} text-white font-bold py-3 px-6 rounded-full w-full text-center text-xl shadow-lg transition-transform hover:scale-105`}
+                className={`${styles.heroButton} relative z-10 flex min-h-[52px] items-center justify-center cursor-pointer ${item.buttonBg} text-white font-semibold tracking-wide py-3 px-6 rounded-full w-full text-center text-base sm:text-lg shadow-lg`}
               >
                 {item.buttonText}
               </a>
@@ -162,7 +163,7 @@ export default async function HomePage() {
               className="relative w-full lg:w-1/2 text-center lg:text-left animate-in"
               style={{ animationDelay: "0.3s" }}
             >
-              <h2 className="text-3xl font-bold text-orange-500 font-mc">
+              <h2 className="text-3xl font-bold leading-tight tracking-tight text-orange-500 font-mc">
                 Top Players
               </h2>
               <p className="mt-2 text-base text-gray-600 dark:text-gray-400">
