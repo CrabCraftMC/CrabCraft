@@ -192,6 +192,15 @@ bun run dev
 Runtime `.env` files, `.infisical.json` and `apps/bot/config.json` are ignored.
 Never commit credentials or a production configuration.
 
+### Website error tracking
+
+Set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` to the public project token and
+`NEXT_PUBLIC_POSTHOG_HOST` to its HTTPS ingestion origin (for example,
+`https://eu.i.posthog.com`). Use `apps/web/.env` for local development or the
+GitHub Actions `release` environment variables for the published web image.
+Next.js embeds these values during the build, so rebuild the image after
+changing them. Leaving the token empty disables reporting.
+
 ### Build and test
 
 ```sh
