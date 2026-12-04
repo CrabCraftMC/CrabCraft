@@ -56,6 +56,11 @@ final class AwardAltExclusionRegressionTest {
                 "a public award query does not exclude inactive players");
         check(rankingQueries.stream().allMatch(sql -> sql.contains("2592000")),
                 "a public award query does not use the 30-day window");
+        check(rankingQueries.stream().filter(sql -> sql.contains("(? or")).count() == 5,
+                "expected the visibility flag in every awards overview, count and list query");
+        check(rankingQueries.stream().filter(sql -> sql.contains("(? or")).allMatch(sql -> sql.contains(
+                        "(? or (eligible_player.awards_excluded = false and eligible_player.last_mc_login_at")),
+                "showing hidden players still applies the recent-login cutoff");
         check(rankingQueries.stream().filter(sql -> sql.contains("rank() over")).count() == 5,
                 "medal-bearing award queries do not derive ranks after filtering alts");
 
@@ -77,6 +82,9 @@ final class AwardAltExclusionRegressionTest {
                             && !response.toString().contains(dataSource.hiddenName),
                     "hidden identity leaked in the API payload");
         }
+        check(dataSource.visibility.equals(List.of(false, false, false, false, false,
+                        true, true, true, true, true)),
+                "the awards counts and standings disagree on hidden visibility");
 
         dataSource.sql.clear();
         new AwardDbWriter(dataSource, logger).recomputeMedals("7");
