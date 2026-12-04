@@ -144,9 +144,9 @@ public final class AdvancementQueryService {
                         + " AND EXISTS (SELECT 1 FROM players eligible_player"
                         + " WHERE eligible_player.minecraft_uuid = p.minecraft_uuid"
                         + " AND eligible_player.is_discord_member = true"
-                        + " AND (? OR eligible_player.awards_excluded = false)"
+                        + " AND (? OR (eligible_player.awards_excluded = false"
                         + " AND eligible_player.last_mc_login_at >="
-                        + " EXTRACT(EPOCH FROM NOW())::INTEGER - 2592000)")) {
+                        + " EXTRACT(EPOCH FROM NOW())::INTEGER - 2592000)))")) {
                     stmt.setString(1, season);
                     stmt.setArray(2, registeredIds);
                     stmt.setBoolean(3, showHidden);
@@ -169,9 +169,9 @@ public final class AdvancementQueryService {
                         + " AND EXISTS (SELECT 1 FROM players eligible_player"
                         + " WHERE eligible_player.minecraft_uuid = p.minecraft_uuid"
                         + " AND eligible_player.is_discord_member = true"
-                        + " AND (? OR eligible_player.awards_excluded = false)"
+                        + " AND (? OR (eligible_player.awards_excluded = false"
                         + " AND eligible_player.last_mc_login_at >="
-                        + " EXTRACT(EPOCH FROM NOW())::INTEGER - 2592000)"
+                        + " EXTRACT(EPOCH FROM NOW())::INTEGER - 2592000)))"
                         + " GROUP BY p.minecraft_uuid, u.minecraft_username, u.nickname, u.awards_excluded"
                         + " HAVING COUNT(*) FILTER (WHERE p.completed = true) > 0"
                         + " ORDER BY completed DESC, p.minecraft_uuid"

@@ -34,8 +34,9 @@ final class AdvancementLeaderboardRegressionTest {
                 "a leaderboard query does not exclude inactive players");
         check(dataSource.sql.stream().allMatch(sql -> sql.contains("2592000")),
                 "a leaderboard query does not use the 30-day window");
-        check(dataSource.sql.stream().allMatch(sql -> sql.contains("(? or eligible_player.awards_excluded = false)")),
-                "a leaderboard query bypasses manual exclusions");
+        check(dataSource.sql.stream().allMatch(sql -> sql.contains(
+                        "(? or (eligible_player.awards_excluded = false and eligible_player.last_mc_login_at")),
+                "the visibility flag must control both manual exclusions and the recent-login cutoff");
         check(dataSource.visibility.equals(List.of(false, false)), "hidden entries are enabled by default");
         check(dataSource.boundAdvancementIds.size() == 2,
                 "the registry IDs were not bound to both leaderboard queries");
