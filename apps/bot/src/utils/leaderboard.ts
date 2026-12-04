@@ -3,6 +3,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ActionRowBuilder,
+  escapeMarkdown,
 } from "discord.js";
 import logger from "./logger.js";
 import rankEmojis from "../data/rankEmojis.json" with { type: "json" };
@@ -46,7 +47,8 @@ export async function fetchLeaderboardData(
 
     const allStats: PlayerStats[] = entries.map((entry: any) => ({
       uuid: entry.uuid,
-      name: entry.username || "Unknown",
+      name: (typeof entry.nickname === "string" && entry.nickname.trim()) ||
+        entry.username || "Unknown",
       total: entry.crown_score,
       gold: entry.gold,
       silver: entry.silver,
@@ -90,7 +92,8 @@ export function buildLeaderboardComponents(
         const rankStr = rankId ? `<:rank_${rankNum}:${rankId}>` : `**${rankNum}.**`;
         const head = emojis?.get(p.uuid);
         const headStr = head ? ` ${head}` : "";
-        return `${rankStr}${headStr} **${p.name}** - ${p.total.toLocaleString()} points (<:1st:1397647414982086829> ${p.gold}, <:2nd:1397647416681042011> ${p.silver}, <:3rd:1397647418492850226> ${p.bronze})`;
+        const name = escapeMarkdown(p.name, { maskedLink: true }).replace(/@/g, "@\u200b");
+        return `${rankStr}${headStr} **${name}** - ${p.total.toLocaleString()} points (<:1st:1397647414982086829> ${p.gold}, <:2nd:1397647416681042011> ${p.silver}, <:3rd:1397647418492850226> ${p.bronze})`;
       })
       .join("\n") ||
     "No player data yet. Rankings will appear here once people are playing.";
