@@ -34,7 +34,7 @@ ENV NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
 WORKDIR /app/apps/web
 RUN bun run build
 
-FROM infisical/cli:0.43.114 AS infisical
+FROM infisical/cli:0.43.121 AS infisical
 
 # Stage 3: Production runtime
 FROM node:22-alpine AS runner
