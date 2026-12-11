@@ -223,7 +223,7 @@ public final class CrabUtilities extends JavaPlugin {
 
         this.inventoryInspectionManager = new InventoryInspectionManager(this);
         inventoryInspectionManager.start();
-        for (String name : List.of("invsee", "echest")) {
+        for (String name : List.of("invsee", "echest", "endersee")) {
             getCommand(name).setExecutor(inventoryInspectionManager);
             getCommand(name).setTabCompleter(inventoryInspectionManager);
         }
@@ -232,13 +232,16 @@ public final class CrabUtilities extends JavaPlugin {
         afkManager.start();
         getCommand("afk").setExecutor(afkManager);
 
-        // Own the replacement labels while EssentialsX is still installed.
-        for (String name : List.of("gamemode", "gmc", "gms", "gmsp", "gma", "invsee", "echest", "afk")) {
+        // Own the replacement labels during the EssentialsX and InvSee++ migrations.
+        for (String name : List.of("gamemode", "gmc", "gms", "gmsp", "gma", "invsee", "echest", "endersee", "afk")) {
             var command = getCommand(name);
             Bukkit.getCommandMap().getKnownCommands().put(name, command);
         }
-        Map.of("gm", "gamemode", "creative", "gmc", "survival", "gms",
-                "spectator", "gmsp", "adventure", "gma", "enderchest", "echest", "ec", "echest")
+        Map.ofEntries(Map.entry("gm", "gamemode"), Map.entry("creative", "gmc"), Map.entry("survival", "gms"),
+                Map.entry("spectator", "gmsp"), Map.entry("adventure", "gma"),
+                Map.entry("enderchest", "echest"), Map.entry("ec", "echest"),
+                Map.entry("inventorysee", "invsee"), Map.entry("isee", "invsee"),
+                Map.entry("enderchestsee", "endersee"), Map.entry("esee", "endersee"))
                 .forEach((alias, name) -> Bukkit.getCommandMap().getKnownCommands().put(alias, getCommand(name)));
 
         getCommand("portalcoords").setExecutor(new CoordinateHelperCommand());

@@ -6,6 +6,7 @@ authors: [Max]
 website: https://www.crabcraft.net
 softdepend:
   - Essentials
+  - InvSeePlusPlus
   - InteractiveChat
   - voicechat
   - packetevents
@@ -36,12 +37,18 @@ commands:
   invsee:
     description: Inspect a player's inventory, armour and offhand.
     usage: /invsee <player>
+    aliases: [inventorysee, isee]
     permission: crabutilities.invsee
   echest:
     description: Open your own or another player's ender chest.
     usage: /echest [player]
     aliases: [enderchest, ec]
     permission: crabutilities.echest
+  endersee:
+    description: Inspect a player's ender chest.
+    usage: /endersee <player>
+    aliases: [enderchestsee, esee]
+    permission: crabutilities.echest.others
   afk:
     description: Toggle your cosmetic AFK status.
     usage: /afk

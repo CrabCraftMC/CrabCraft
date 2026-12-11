@@ -2,9 +2,13 @@ package crabcraft.net.crabUtilities.inventory;
 
 import crabcraft.net.crabUtilities.CrabMessages;
 import crabcraft.net.crabUtilities.CrabUtilities;
+import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.connection.PlayerConfigurationConnection;
 import io.papermc.paper.connection.PlayerLoginConnection;
 import io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ContainerInput;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -13,6 +17,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.craftbukkit.inventory.CraftContainer;
 import org.bukkit.craftbukkit.inventory.CraftInventory;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -35,6 +40,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -78,7 +84,9 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
     }
 
     public void shutdown() {
-        for (Session session : List.copyOf(sessions.values())) close(session);
+        var openOrUnsaved = new HashSet<>(sessions.values());
+        openOrUnsaved.addAll(viewers.values());
+        for (Session session : openOrUnsaved) close(session);
         if (saveTask != null) saveTask.cancel();
         directory.shutdown();
         HandlerList.unregisterAll(this);
@@ -90,14 +98,15 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
             sender.sendMessage(CrabMessages.error("Open inventories in-game."));
             return true;
         }
-        boolean enderChest = command.getName().equals("echest");
+        boolean personalEnderChestCommand = command.getName().equals("echest");
+        boolean enderChest = personalEnderChestCommand || command.getName().equals("endersee");
         String permission = enderChest ? "crabutilities.echest" : "crabutilities.invsee";
         if (!viewer.hasPermission(permission)) {
             viewer.sendMessage(CrabMessages.error("You do not have permission to use this command."));
             return true;
         }
-        if (args.length > 1 || (!enderChest && args.length == 0)) {
-            viewer.sendMessage(CrabMessages.error("Usage: /" + label + (enderChest ? " [player]" : " <player>")));
+        if (args.length > 1 || (!personalEnderChestCommand && args.length == 0)) {
+            viewer.sendMessage(CrabMessages.error("Usage: /" + label + (personalEnderChestCommand ? " [player]" : " <player>")));
             return true;
         }
         RegisteredPlayerDirectory.Entry target = args.length == 0
@@ -112,36 +121,35 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
             viewer.sendMessage(CrabMessages.error("You do not have permission to open another player's ender chest."));
             return true;
         }
-        if (self) {
-            if (enderChest) viewer.openInventory(viewer.getEnderChest());
-            else viewer.sendMessage(CrabMessages.error("Use your inventory key to open your own inventory."));
+        if (self && !enderChest) {
+            viewer.sendMessage(CrabMessages.error("Use your inventory key to open your own inventory."));
             return true;
         }
         Key key = new Key(target.uuid(), enderChest);
         Session existing = sessions.values().stream()
                 .filter(session -> session.key.playerId.equals(target.uuid())).findFirst().orElse(null);
-        if (existing != null && existing.viewer != viewer) {
+        if (!self && existing != null && existing.viewer != viewer) {
             viewer.sendMessage(CrabMessages.error("That inventory is already being inspected."));
             return true;
         }
         viewer.closeInventory();
         // An unsaved offline session keeps its lock until its write succeeds.
-        if (sessions.values().stream().anyMatch(session -> session.key.playerId.equals(target.uuid()))) {
+        if (!self && sessions.values().stream().anyMatch(session -> session.key.playerId.equals(target.uuid()))) {
             viewer.sendMessage(CrabMessages.error("That inventory has unsaved changes. Try again once they have been saved."));
             return true;
         }
         try {
-            Player online = Bukkit.getPlayer(target.uuid());
+            Player online = self ? viewer : Bukkit.getPlayer(target.uuid());
             OfflinePlayerInventoryStore.Snapshot snapshot = null;
             Inventory inventory;
             int slots = enderChest ? 27 : 41;
+            String title = (enderChest ? "Ender chest: " : "Inventory: ") + target.name();
             if (online != null) {
                 inventory = enderChest ? online.getEnderChest()
                         : new CraftInventory(new InspectionContainer(((CraftPlayer) online).getHandle().getInventory(), slots));
             } else {
                 snapshot = store.load(target.uuid(), target.name(), enderChest);
-                inventory = Bukkit.createInventory(null, enderChest ? 27 : 45,
-                        CrabMessages.text((enderChest ? "Ender chest: " : "Inventory: ") + target.name()));
+                inventory = Bukkit.createInventory(null, enderChest ? 27 : 45, CrabMessages.text(title));
                 ItemStack[] contents = snapshot.contents();
                 for (int slot = 0; slot < slots; slot++) inventory.setItem(slot, contents[slot]);
             }
@@ -151,13 +159,15 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
                 for (int slot = slots; slot < inventory.getSize(); slot++) inventory.setItem(slot, padding);
                 viewer.sendMessage(CrabMessages.muted("Bottom row: boots, leggings, chestplate, helmet, offhand. Use normal clicks or dragging to edit."));
             }
-            Session session = new Session(key, viewer, inventory, slots, permission + ".modify", snapshot);
-            sessions.put(key, session);
-            viewers.put(viewer.getUniqueId(), session);
-            if (viewer.openInventory(inventory) == null) {
-                release(session);
-            } else if (online != null) {
-                viewer.getOpenInventory().setTitle((enderChest ? "Ender chest: " : "Inventory: ") + target.name());
+            Session session = new Session(key, viewer, inventory, slots, permission + ".modify", snapshot,
+                    target.name(), label);
+            Component menuTitle = self ? Component.translatable("container.enderchest")
+                    : PaperAdventure.asVanilla(CrabMessages.text(title));
+            var player = ((CraftPlayer) viewer).getHandle();
+            if (player.openMenu(new SimpleMenuProvider(
+                    (id, ignored, opener) -> new InspectionMenu(session, opener, id), menuTitle)).isPresent()) {
+                if (!self) sessions.put(key, session);
+                viewers.put(viewer.getUniqueId(), session);
             }
         } catch (IOException e) {
             viewer.sendMessage(CrabMessages.error("Could not open that player's saved inventory: " + e.getMessage()));
@@ -178,7 +188,7 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        String permission = command.getName().equals("echest") ? "crabutilities.echest.others" : "crabutilities.invsee";
+        String permission = command.getName().equals("invsee") ? "crabutilities.invsee" : "crabutilities.echest.others";
         if (args.length != 1 || !sender.hasPermission(permission)) return List.of();
         String prefix = args[0].toLowerCase(Locale.ROOT);
         TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -192,27 +202,23 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
         Session session = viewers.get(event.getWhoClicked().getUniqueId());
-        if (session == null || !event.getView().getTopInventory().equals(session.inventory)) return;
+        if (session == null || session.self || !event.getView().getTopInventory().equals(session.inventory)) return;
         if (session.conflicted || !event.getWhoClicked().hasPermission(session.modifyPermission)
                 || isPadding(event.getRawSlot(), session.slots, session.inventory.getSize())
                 || event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY
                 || event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
             event.setCancelled(true);
-            return;
         }
-        if (event.getRawSlot() >= 0 && event.getRawSlot() < session.slots) session.dirty = true;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
         Session session = viewers.get(event.getWhoClicked().getUniqueId());
-        if (session == null || !event.getView().getTopInventory().equals(session.inventory)) return;
+        if (session == null || session.self || !event.getView().getTopInventory().equals(session.inventory)) return;
         if (session.conflicted || !event.getWhoClicked().hasPermission(session.modifyPermission)
                 || event.getRawSlots().stream().anyMatch(slot -> isPadding(slot, session.slots, session.inventory.getSize()))) {
             event.setCancelled(true);
-            return;
         }
-        if (event.getRawSlots().stream().anyMatch(slot -> slot < session.slots)) session.dirty = true;
     }
 
     static boolean isPadding(int rawSlot, int editableSlots, int size) {
@@ -224,7 +230,7 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
         Session session = viewers.get(event.getPlayer().getUniqueId());
         if (session == null || !event.getInventory().equals(session.inventory)) return;
         viewers.remove(event.getPlayer().getUniqueId());
-        if (persist(session)) release(session);
+        finish(session);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -268,6 +274,8 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
+        Session own = viewers.get(event.getPlayer().getUniqueId());
+        if (own != null && own.self) close(own);
         for (Session session : List.copyOf(sessions.values())) {
             if (session.key.playerId.equals(event.getPlayer().getUniqueId()) || session.viewer == event.getPlayer()) close(session);
         }
@@ -304,6 +312,7 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
             boolean open = viewers.get(session.viewer.getUniqueId()) == session;
             release(session);
             if (open) session.viewer.closeInventory();
+            logAudit(session, "pending edits archived for recovery");
             session.viewer.sendMessage(CrabMessages.error("The player's saved data changed. Inspection closed; pending edits were saved for recovery. Reopen to load the current data."));
             logger.warning("Inventory conflict for " + session.key.playerId
                     + ": current player data preserved; pending edits saved to " + recovery);
@@ -320,7 +329,30 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
 
     private void close(Session session) {
         if (viewers.remove(session.viewer.getUniqueId(), session)) session.viewer.closeInventory();
-        if (persist(session)) release(session);
+        finish(session);
+    }
+
+    private void finish(Session session) {
+        if (session.inClick) {
+            session.finishAfterClick = true;
+            return;
+        }
+        if (persist(session)) {
+            release(session);
+            logAudit(session, "");
+        } else {
+            logAudit(session, session.conflicted ? "recovery pending" : "offline save pending");
+        }
+    }
+
+    private void logAudit(Session session, String outcome) {
+        if (session.auditLogged) return;
+        session.auditLogged = true;
+        logger.info("[Inventory audit] " + InventoryInspectionAudit.logText(session.viewer.getName(), 64)
+                + " opened " + InventoryInspectionAudit.logText(session.targetName, 64) + "'s "
+                + (session.key.enderChest ? "ender chest" : "inventory")
+                + " via /" + InventoryInspectionAudit.logText(session.label, 64) + ": " + session.audit.summarize()
+                + (outcome.isEmpty() ? "" : " (" + outcome + ")"));
     }
 
     private void release(Session session) {
@@ -330,6 +362,31 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
 
     private record Key(UUID playerId, boolean enderChest) {}
 
+    private final class InspectionMenu extends CraftContainer {
+        private final Session session;
+
+        InspectionMenu(Session session, net.minecraft.world.entity.player.Player player, int id) {
+            super(session.inventory, player, id);
+            this.session = session;
+            this.checkReachable = false;
+        }
+
+        @Override
+        public void clicked(int slot, int button, ContainerInput input, net.minecraft.world.entity.player.Player player) {
+            // Sample within one menu action so edits made by the target between clicks are excluded.
+            var before = session.audit.snapshot(index -> getSlot(index).getItem());
+            session.inClick = true;
+            try {
+                super.clicked(slot, button, input, player);
+            } finally {
+                boolean changed = session.audit.record(before, index -> getSlot(index).getItem());
+                if (changed && session.snapshot != null) session.dirty = true;
+                session.inClick = false;
+                if (session.finishAfterClick) finish(session);
+            }
+        }
+    }
+
     private static final class Session {
         final Key key;
         final Player viewer;
@@ -337,18 +394,29 @@ public final class InventoryInspectionManager implements Listener, CommandExecut
         final int slots;
         final String modifyPermission;
         final OfflinePlayerInventoryStore.Snapshot snapshot;
+        final String targetName;
+        final String label;
+        final boolean self;
+        final InventoryInspectionAudit audit;
         boolean dirty;
         boolean writeFailed;
         boolean conflicted;
+        boolean inClick;
+        boolean finishAfterClick;
+        boolean auditLogged;
 
         Session(Key key, Player viewer, Inventory inventory, int slots, String modifyPermission,
-                OfflinePlayerInventoryStore.Snapshot snapshot) {
+                OfflinePlayerInventoryStore.Snapshot snapshot, String targetName, String label) {
             this.key = key;
             this.viewer = viewer;
             this.inventory = inventory;
             this.slots = slots;
             this.modifyPermission = modifyPermission;
             this.snapshot = snapshot;
+            this.targetName = targetName;
+            this.label = label;
+            this.self = viewer.getUniqueId().equals(key.playerId);
+            this.audit = new InventoryInspectionAudit(slots);
         }
     }
 }

@@ -6,6 +6,12 @@ import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.connection.PlayerLoginConnection;
 import io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent;
 import net.kyori.adventure.text.Component;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.Items;
 import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.Player;
@@ -40,6 +46,8 @@ final class InventoryInspectionManagerRegressionTest {
     public static void main(String[] args) throws Exception {
         distinguishesPaddingFromBottomInventoryAndOutsideSlots();
         protectsPaddingAndReadOnlyInventories();
+        auditsOnlyChangesMadeDuringMenuActions();
+        logsOnceWhenEitherKindOfInspectionCloses();
         releasesOfflineSessionsAtBothLoginValidationPhases();
         leavesOtherPlayersAndLiveInventoriesOpen();
         closesLiveInventoriesOnDeathAndRespawn();
@@ -81,7 +89,63 @@ final class InventoryInspectionManagerRegressionTest {
             harness.manager.onClick(normal);
             check(!normal.isCancelled(), "an authorised normal edit was blocked in slot " + slot);
         }
-        check(harness.dirty(), "authorised edits were not scheduled for saving");
+        check(!harness.dirty(), "an event without an applied menu action dirtied the inventory");
+    }
+
+    private static void auditsOnlyChangesMadeDuringMenuActions() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createWorldLookup())
+                .forEach(components -> components.apply());
+        var empty = net.minecraft.world.item.ItemStack.EMPTY;
+        var diamonds = new net.minecraft.world.item.ItemStack(Items.DIAMOND, 5);
+        var sword = new net.minecraft.world.item.ItemStack(Items.DIAMOND_SWORD);
+        sword.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Named\n\"Sword\""));
+        var items = new net.minecraft.world.item.ItemStack[] { diamonds, empty, empty, empty };
+        var audit = new InventoryInspectionAudit(4);
+        check(audit.summarize().equals("unchanged"), "a view-only session reported edits");
+
+        var before = audit.snapshot(slot -> items[slot]);
+        diamonds.shrink(2);
+        check(audit.record(before, slot -> items[slot]), "an in-place item removal was missed");
+
+        // A target-side change between staff clicks is outside the audit window.
+        items[3] = new net.minecraft.world.item.ItemStack(Items.GOLD_INGOT);
+        before = audit.snapshot(slot -> items[slot]);
+        items[0] = empty;
+        items[1] = diamonds;
+        items[2] = sword;
+        check(audit.record(before, slot -> items[slot]), "a move and an insertion were missed");
+        check(audit.summarize().equals("removed [2x minecraft:diamond], added [1x minecraft:diamond_sword \"Named__Sword_\"], "
+                        + "rearranged [3x minecraft:diamond]"), "incorrect inspection summary: " + audit.summarize());
+
+        before = audit.snapshot(slot -> items[slot]);
+        items[0] = new net.minecraft.world.item.ItemStack(Items.DIAMOND, 5);
+        items[1] = empty;
+        items[2] = empty;
+        audit.record(before, slot -> items[slot]);
+        check(audit.summarize().equals("edited and restored (no net change)"), "restored edits were hidden");
+
+        var replacement = new net.minecraft.world.item.ItemStack(Items.DIAMOND_SWORD);
+        items[2] = sword;
+        before = audit.snapshot(slot -> items[slot]);
+        items[2] = replacement;
+        var swapAudit = new InventoryInspectionAudit(4);
+        swapAudit.record(before, slot -> items[slot]);
+        check(swapAudit.summarize().contains("removed [1x minecraft:diamond_sword \"Named__Sword_\"]")
+                        && swapAudit.summarize().contains("added [1x minecraft:diamond_sword]"),
+                "same-material stacks with different components were treated as identical");
+    }
+
+    private static void logsOnceWhenEitherKindOfInspectionCloses() throws Exception {
+        for (boolean enderChest : new boolean[] { false, true }) {
+            Harness harness = new Harness(false, enderChest);
+            harness.fireCloseEvent();
+            harness.fireCloseEvent();
+            String location = enderChest ? "ender chest via /esee" : "inventory via /isee";
+            check(harness.logs.equals(List.of("[Inventory audit] Viewer opened Target's " + location + ": unchanged")),
+                    "closing an inspection did not log exactly one audit: " + harness.logs);
+        }
     }
 
     private static void releasesOfflineSessionsAtBothLoginValidationPhases() throws Exception {
@@ -172,6 +236,9 @@ final class InventoryInspectionManagerRegressionTest {
                 check(store.recoveryDirectory.equals(harness.recoveryDirectory), "recovery used the wrong directory");
                 check(harness.logs.stream().anyMatch(message -> message.contains(store.recoveryPath.toString())),
                         "the recovery path was not logged for administrators");
+                check(harness.logs.stream().filter(message -> message.startsWith("[Inventory audit]")
+                        && message.contains("pending edits archived for recovery")).count() == 1,
+                        "a recovered conflict did not produce a single audit with its save outcome");
 
                 harness.checkLoginAllowedAtBothPhases();
                 check(store.saves == 1 && store.recoveries == 1,
@@ -204,6 +271,9 @@ final class InventoryInspectionManagerRegressionTest {
             harness.checkRetainedEdits(store.savedContents);
             check(!harness.dirty() && harness.sessions().isEmpty() && harness.viewers().isEmpty(),
                     "a successful retry retained the closed inspection or its target lock");
+            check(harness.logs.stream().filter(message -> message.startsWith("[Inventory audit]")).count() == 1
+                            && harness.logs.stream().anyMatch(message -> message.contains("offline save pending")),
+                    "a failed save did not produce a single audit with its save status");
             harness.checkLoginAllowedAtBothPhases();
         }
     }
@@ -329,6 +399,7 @@ final class InventoryInspectionManagerRegressionTest {
             });
             viewer = proxy(Player.class, (object, method, args) -> switch (method.getName()) {
                 case "getUniqueId" -> viewerId;
+                case "getName" -> "Viewer";
                 case "hasPermission" -> modify;
                 case "closeInventory" -> {
                     closes++;
@@ -360,7 +431,8 @@ final class InventoryInspectionManagerRegressionTest {
             Constructor<?> sessionConstructor = sessionType.getDeclaredConstructors()[0];
             sessionConstructor.setAccessible(true);
             session = sessionConstructor.newInstance(key, viewer, inventory, slots,
-                    enderChest ? "crabutilities.echest.modify" : "crabutilities.invsee.modify", snapshot);
+                    enderChest ? "crabutilities.echest.modify" : "crabutilities.invsee.modify", snapshot,
+                    "Target", enderChest ? "esee" : "isee");
             sessions().put(key, session);
             viewers().put(viewerId, session);
         }
