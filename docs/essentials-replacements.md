@@ -37,7 +37,7 @@ Use `%crabutilities_nickname_stripped%` for the plain nickname without colours o
 | --- | --- | --- |
 | `crabutilities.invsee` | View another player's inventory | Operator |
 | `crabutilities.invsee.modify` | Edit an inspected inventory | Operator |
-| `crabutilities.echest` | Open your own ender chest | Everyone |
+| `crabutilities.echest` | Open your own ender chest | Operator |
 | `crabutilities.echest.others` | View another player's ender chest | Operator |
 | `crabutilities.echest.modify` | Edit another player's ender chest | Operator |
 
