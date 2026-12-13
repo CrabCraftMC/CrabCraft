@@ -127,7 +127,7 @@ permissions:
     default: op
   crabutilities.echest:
     description: Open your own ender chest.
-    default: true
+    default: op
   crabutilities.echest.others:
     description: View online or offline ender chests on this backend.
     default: op
